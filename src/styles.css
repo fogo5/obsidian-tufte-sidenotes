@@ -1,0 +1,494 @@
+/* ===== Tufte Sidenotes ===== */
+
+/* @settings
+
+name: Tufte Sidenotes
+id: tufte-sidenotes
+settings:
+    -
+        id: tsn-font-size
+        title: Note font size
+        description: Relative to the text (em)
+        type: variable-number-slider
+        default: 0.8
+        min: 0.6
+        max: 1
+        step: 0.025
+        format: em
+    -
+        id: tsn-line-height
+        title: Note line height
+        type: variable-number-slider
+        default: 1.45
+        min: 1.1
+        max: 1.9
+        step: 0.05
+    -
+        id: tsn-font
+        title: Note font
+        type: variable-select
+        default: inherit
+        options:
+            -
+                label: Same as text
+                value: inherit
+            -
+                label: Interface font
+                value: var(--font-interface)
+            -
+                label: Monospace
+                value: var(--font-monospace)
+    -
+        id: tsn-color
+        title: Note colour
+        type: variable-select
+        default: var(--text-muted)
+        options:
+            -
+                label: Muted
+                value: var(--text-muted)
+            -
+                label: Normal
+                value: var(--text-normal)
+            -
+                label: Faint
+                value: var(--text-faint)
+    -
+        id: tsn-number-color
+        title: Number colour
+        type: variable-select
+        default: var(--text-accent)
+        options:
+            -
+                label: Accent
+                value: var(--text-accent)
+            -
+                label: Muted
+                value: var(--text-muted)
+            -
+                label: Normal
+                value: var(--text-normal)
+    -
+        id: tsn-link-bg
+        title: Hover highlight colour
+        type: variable-select
+        default: color-mix(in srgb, var(--text-accent) 16%, transparent)
+        options:
+            -
+                label: Soft accent
+                value: color-mix(in srgb, var(--text-accent) 16%, transparent)
+            -
+                label: Text highlight
+                value: var(--text-highlight-bg)
+            -
+                label: Grey
+                value: var(--background-modifier-hover)
+    -
+        id: tsn-left-align
+        title: Left-margin notes alignment
+        description: Unnumbered notes in the left margin
+        type: variable-select
+        default: right
+        options:
+            -
+                label: Towards the text (right)
+                value: right
+            -
+                label: Left
+                value: left
+    -
+        id: tsn-left-style
+        title: Left-margin notes style
+        type: variable-select
+        default: italic
+        options:
+            -
+                label: Italic
+                value: italic
+            -
+                label: Upright
+                value: normal
+    -
+        id: tsn-italic-margin-notes
+        title: Italic margin notes
+        description: Set unnumbered notes in italics
+        type: class-toggle
+        default: false
+*/
+
+body {
+	--tsn-font-size: 0.8em;
+	--tsn-line-height: 1.45;
+	--tsn-color: var(--text-muted);
+	--tsn-number-color: var(--text-accent);
+	--tsn-font: inherit;
+	--tsn-link-bg: color-mix(in srgb, var(--text-accent) 16%, transparent);
+	--tsn-left-align: right;
+	--tsn-left-style: italic;
+}
+
+/* (The reserve padding that makes room is set inline on the column by the plugin.) */
+
+/* ---------- The margin layer ---------- */
+.tsn-layer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	z-index: 2;
+	pointer-events: none;
+}
+.tsn-layer .tsn-note:not(.tsn-placed) {
+	visibility: hidden;
+}
+.tsn-layer .tsn-note {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--tsn-note-width, 260px);
+	pointer-events: auto;
+}
+.tsn-narrow .tsn-layer,
+.markdown-preview-view:not(.tsn-active) > .tsn-layer,
+.markdown-source-view:not(.tsn-active) .tsn-layer {
+	display: none;
+}
+
+/* ---------- A note ---------- */
+.tsn-note {
+	font-family: var(--tsn-font);
+	font-size: var(--tsn-font-size);
+	line-height: var(--tsn-line-height);
+	color: var(--tsn-color);
+	cursor: text;
+	border-radius: var(--radius-s);
+	transition: color 120ms ease;
+	user-select: text;
+	text-align: start;
+	white-space: normal;
+	text-indent: 0;
+}
+.tsn-note:hover {
+	color: var(--text-normal);
+}
+/* Numbered notes: number hangs in its own gutter so wrapped lines align. */
+.tsn-note.tsn-numbered {
+	padding-left: var(--tsn-num-gutter, 1.35em);
+}
+.tsn-inline.tsn-numbered {
+	position: relative;
+}
+.tsn-note-num {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: calc(var(--tsn-num-gutter, 1.35em) - 0.35em);
+	text-align: right;
+	color: var(--tsn-number-color);
+	font-size: 0.85em;
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--font-semibold);
+	line-height: calc(var(--tsn-line-height) * 1em / 0.85);
+}
+.tsn-note:not(.tsn-numbered) .tsn-note-num {
+	display: none;
+}
+.tsn-note-body {
+	min-height: 1em;
+}
+.tsn-note-body > :first-child {
+	margin-top: 0;
+}
+.tsn-note-body > :last-child {
+	margin-bottom: 0;
+}
+.tsn-note-body p {
+	margin: 0 0 0.5em;
+}
+.tsn-note-body ul,
+.tsn-note-body ol {
+	margin: 0.2em 0 0.5em;
+	padding-inline-start: 1.4em;
+}
+.tsn-note-body img {
+	max-width: 100%;
+}
+.tsn-empty .tsn-note-body::before {
+	content: "Empty note";
+	font-style: italic;
+	opacity: 0.5;
+}
+
+/* Editing */
+.tsn-note-editor {
+	display: none;
+}
+.tsn-editing .tsn-note-editor {
+	display: block;
+}
+.tsn-editing .tsn-note-body {
+	display: none;
+}
+.tsn-editing {
+	color: var(--text-normal);
+	outline: 1px solid var(--interactive-accent);
+	outline-offset: 4px;
+	background: var(--background-primary);
+}
+.tsn-note-editor .cm-editor {
+	background: transparent;
+	font-size: inherit;
+	line-height: inherit;
+}
+.tsn-note-editor .cm-editor.cm-focused {
+	outline: none;
+}
+.tsn-note .tsn-note-editor .cm-scroller {
+	padding: 0 !important;
+	font-family: var(--font-text);
+	line-height: inherit;
+	overflow: visible !important;
+}
+.tsn-note .tsn-note-editor .cm-content {
+	padding: 0 !important;
+	margin: 0 !important;
+	max-width: none !important;
+	width: 100% !important;
+	min-height: 1.4em;
+	caret-color: var(--caret-color);
+	font-size: inherit;
+	white-space: pre-wrap;
+}
+.tsn-note .tsn-note-editor .cm-line {
+	padding: 0 !important;
+	margin: 0 !important;
+	max-width: none !important;
+	text-indent: 0 !important;
+}
+.tsn-note .tsn-note-editor .cm-placeholder {
+	color: var(--text-faint);
+	font-style: italic;
+}
+
+/* Clicking a number highlights its note */
+@keyframes tsn-flash {
+	0% { background-color: var(--text-highlight-bg); }
+	100% { background-color: transparent; }
+}
+.tsn-flash {
+	animation: tsn-flash 1.2s ease-out;
+}
+
+/* ---------- Marks in the text ---------- */
+sup.tsn-ref {
+	color: var(--tsn-number-color);
+	font-size: 0.72em;
+	line-height: 0;
+	padding: 0 0.1em;
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+}
+.tsn-mn-marker {
+	cursor: pointer;
+}
+.tsn-narrow .tsn-mn-marker::after {
+	content: "⊕";
+	margin-right: 0.2em;
+	color: var(--tsn-number-color);
+	font-size: 0.8em;
+	vertical-align: super;
+	line-height: 0;
+	padding: 0 0.1em;
+}
+.cm-line .tsn-raw {
+	color: var(--text-faint);
+}
+
+/* ---------- Narrow: notes expand inline ---------- */
+.tsn-inline-wrap {
+	margin: 0.3em 0 0.6em;
+	padding: 0.35em 0 0.35em 0.9em;
+	border-left: 2px solid var(--tsn-number-color);
+}
+.tsn-inline-block {
+	padding: 0.1em 0 0.9em;
+}
+.tsn-inline-block > .tsn-inline-wrap {
+	margin: 0;
+}
+.tsn-inline-wrap .tsn-note {
+	width: auto;
+}
+
+/* ---------- Reading view: footnote list is redundant ---------- */
+.markdown-preview-view.tsn-active section.footnotes,
+.markdown-preview-view.tsn-active hr.footnotes-sep {
+	display: none;
+}
+.tsn-fence-anchor:not(.tsn-inline-wrap) {
+	height: 0;
+	margin: 0;
+	padding: 0;
+}
+
+/* ---------- Hover / edit linking ---------- */
+::highlight(tsn-linked) {
+	background-color: var(--tsn-link-bg);
+}
+sup.tsn-ref,
+.tsn-note-num {
+	border-radius: 3px;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+sup.tsn-ref.tsn-ref-active,
+.cm-line .tsn-raw.tsn-ref-active,
+.tsn-note.tsn-note-active .tsn-note-num {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.tsn-note.tsn-note-active .tsn-note-num {
+	width: auto;
+	min-width: calc(var(--tsn-num-gutter, 1.35em) - 0.35em);
+	left: auto;
+	right: calc(100% - var(--tsn-num-gutter, 1.35em) + 0.3em);
+	padding: 0 0.2em;
+}
+.tsn-note.tsn-note-active {
+	color: var(--text-normal);
+}
+
+.tsn-italic-margin-notes .tsn-note:not(.tsn-numbered) .tsn-note-body {
+	font-style: italic;
+}
+
+/* ---------- Clipped notes (too tall, or crowded by the next note) ---------- */
+.tsn-layer .tsn-note.tsn-clipped .tsn-note-body {
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.8em), transparent);
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 1.8em), transparent);
+}
+/* "there's more" marker */
+.tsn-layer .tsn-note.tsn-clipped::after {
+	content: "⋯";
+	position: absolute;
+	right: 0;
+	bottom: -0.55em;
+	padding: 0 0.35em;
+	font-size: 0.95em;
+	line-height: 1.1;
+	color: var(--tsn-number-color);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 0.7em;
+	cursor: pointer;
+}
+.tsn-layer .tsn-note.tsn-side-left.tsn-clipped::after {
+	right: auto;
+	left: 0;
+}
+/* Hovered or pinned: shown in full, over the neighbours */
+.tsn-layer .tsn-note.tsn-expanded .tsn-note-body,
+.tsn-layer .tsn-note.tsn-pinned .tsn-note-body {
+	max-height: none !important;
+	-webkit-mask-image: none;
+	mask-image: none;
+}
+.tsn-layer .tsn-note.tsn-expanded,
+.tsn-layer .tsn-note.tsn-pinned {
+	z-index: 5;
+	background: var(--background-primary);
+	box-shadow: 0 0 0 8px var(--background-primary), 0 6px 24px 8px rgba(0, 0, 0, 0.25);
+}
+.tsn-layer .tsn-note.tsn-expanded::after,
+.tsn-layer .tsn-note.tsn-pinned::after {
+	display: none;
+}
+
+/* ---------- Unnumbered notes in the left margin (Gwern-style) ---------- */
+.tsn-layer .tsn-note.tsn-side-left:not(.tsn-numbered) {
+	text-align: var(--tsn-left-align);
+	font-style: var(--tsn-left-style);
+}
+.tsn-layer .tsn-note.tsn-side-left:not(.tsn-numbered) .tsn-note-body :is(ul, ol) {
+	text-align: start;
+}
+
+/* ---------- Markdown colouring inside the margin editor ---------- */
+.tsn-note-editor .tsn-md-strong { font-weight: var(--bold-weight, 700); }
+.tsn-note-editor .tsn-md-em { font-style: italic; }
+.tsn-note-editor .tsn-md-code { font-family: var(--font-monospace); font-size: 0.92em; background: var(--code-background); border-radius: 3px; }
+.tsn-note-editor .tsn-md-link { color: var(--link-color); }
+.tsn-note-editor .tsn-md-hl { background: var(--text-highlight-bg); }
+.tsn-note-editor .tsn-md-strike { text-decoration: line-through; }
+.tsn-note-editor .tsn-md-list { color: var(--text-faint); }
+.tsn-note-editor .tsn-md-heading { font-weight: var(--bold-weight, 700); color: var(--text-normal); }
+
+/* ---------- PDF export (body > .print) ---------- */
+.print.tsn-print section.footnotes,
+.print.tsn-print hr.footnotes-sep,
+.print .tsn-print-hidden {
+	display: none !important;
+}
+/* Room for the margins; floats are sized relative to the text column. */
+.print.tsn-print .markdown-preview-view {
+	padding-right: 30% !important;
+}
+.print.tsn-print.tsn-print-split .markdown-preview-view {
+	padding-left: 17% !important;
+	padding-right: 27% !important;
+}
+.print .tsn-print-note {
+	display: block;
+	float: right;
+	clear: right;
+	width: 37%;
+	margin: 0.15em -43% 0.6em 0;
+	font-size: 0.75em;
+	line-height: 1.4;
+	font-weight: normal;
+	font-style: normal;
+	text-indent: 0;
+	text-align: left;
+	color: #444;
+	white-space: normal;
+}
+.print.tsn-print-split .tsn-print-note.tsn-print-right {
+	width: 42%;
+	margin-right: -48%;
+}
+.print .tsn-print-note.tsn-print-left {
+	float: left;
+	clear: left;
+	width: 25%;
+	margin: 0.15em 0 0.6em -30%;
+	text-align: right;
+	font-style: italic;
+}
+.print .tsn-print-note p {
+	display: block;
+	margin: 0 0 0.3em;
+}
+/* The number runs into the first paragraph. */
+.print .tsn-print-note > .tsn-print-num + p,
+.print .tsn-print-note > .tsn-print-num + .tsn-print-para {
+	display: inline;
+}
+.print .tsn-print-note > .tsn-print-num + p::after,
+.print .tsn-print-note > .tsn-print-num + .tsn-print-para::after {
+	content: "";
+	display: block;
+	margin-bottom: 0.3em;
+}
+.print .tsn-print-note .tsn-print-para {
+	white-space: pre-line;
+	margin: 0 0 0.3em;
+}
+.print .tsn-print-num {
+	font-weight: 600;
+	margin-right: 0.35em;
+}
+.print .tsn-print-note img {
+	max-width: 100%;
+}

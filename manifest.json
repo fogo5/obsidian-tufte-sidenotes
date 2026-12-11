@@ -1,0 +1,9 @@
+{
+  "id": "tufte-sidenotes",
+  "name": "Tufte Sidenotes",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Footnotes as Tufte-style sidenotes and margin notes, in Reading view and Live Preview, editable in the margin.",
+  "author": "fogo5",
+  "isDesktopOnly": false
+}
